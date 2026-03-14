@@ -1,3 +1,28 @@
+//! Raw FFI bindings to [mimalloc](https://github.com/microsoft/mimalloc), a
+//! compact general-purpose allocator with excellent performance.
+//!
+//! By default only the 7 core allocation functions are exposed (`mi_malloc`,
+//! `mi_zalloc`, `mi_realloc`, `mi_free`, and their aligned variants). Enable
+//! the `extended` feature for the full API surface generated from upstream
+//! headers.
+//!
+//! # Platform notes
+//!
+//! ## Windows override
+//!
+//! The `override` feature is a no-op on Windows. mimalloc is built as a static
+//! library, and Windows does not support overriding `malloc`/`free` via static
+//! linking. On Unix the override works through `-fno-builtin-malloc` and linker
+//! symbol interposition.
+//!
+//! ## musl libc and `dlopen`
+//!
+//! On musl libc the default TLS model (`initial-exec`) prevents `dlopen` of
+//! shared libraries that use mimalloc, because musl does not reserve slack
+//! space for additional initial-exec TLS blocks the way glibc does. If you
+//! need `dlopen` compatibility on musl, enable the `local_dynamic_tls` feature.
+//! glibc is unaffected.
+
 #![no_std]
 // Copyright 2019 Octavian Oncescu
 
