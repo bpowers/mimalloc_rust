@@ -67,13 +67,22 @@ fn main() {
         build.define("MI_NO_THP", "1");
     }
 
-    if env::var_os("CARGO_FEATURE_DEBUG").is_some()
-        || (env::var_os("CARGO_FEATURE_DEBUG_IN_DEBUG").is_some() && cfg!(debug_assertions))
-    {
+    let profile = env::var("PROFILE").unwrap_or_default();
+    let is_debug_profile = profile == "debug";
+
+    if env::var_os("CARGO_FEATURE_DEBUG").is_some() {
         build.define("MI_DEBUG", "3");
         build.define("MI_SHOW_ERRORS", "1");
+    } else if env::var_os("CARGO_FEATURE_DEBUG_IN_DEBUG").is_some() {
+        if is_debug_profile {
+            build.define("MI_DEBUG", "3");
+            build.define("MI_SHOW_ERRORS", "1");
+        } else {
+            build.define("MI_DEBUG", "0");
+        }
+    } else if is_debug_profile {
+        build.define("MI_DEBUG", "2");
     } else {
-        // Remove heavy debug assertions etc
         build.define("MI_DEBUG", "0");
     }
 
