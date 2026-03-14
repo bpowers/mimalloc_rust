@@ -25,7 +25,6 @@ exclude = [
 ]
 
 [dependencies]
-cty = { version = "0.2", optional = true }
 libc = "0.2"
 
 [build-dependencies]
@@ -36,8 +35,7 @@ secure = []
 debug = []
 debug_in_debug = []
 override = []
-extended = ["cty"]
-arena = []
+extended = []
 local_dynamic_tls = []
 no_thp = []
 v3 = []
