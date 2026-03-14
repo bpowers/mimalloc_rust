@@ -15,7 +15,7 @@ impl MiMalloc {
     /// `ptr` must point to a memory block allocated by mimalloc, or be null.
     #[inline]
     pub unsafe fn usable_size(&self, ptr: *const u8) -> usize {
-        ffi::mi_usable_size(ptr as *const c_void)
+        unsafe { ffi::mi_usable_size(ptr as *const c_void) }
     }
 }
 
