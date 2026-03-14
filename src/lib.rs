@@ -24,6 +24,19 @@
 //! [dependencies]
 //! mimalloc = { version = "*", features = ["secure"] }
 //! ```
+//!
+//! ## Platform notes
+//!
+//! **Windows override is a no-op:** On Windows, the `override` feature has no effect.
+//! mimalloc is built as a static library, and Windows does not support overriding
+//! `malloc`/`free` via static linking. The override feature works on Unix platforms
+//! via `-fno-builtin-malloc` and linker symbol interposition.
+//!
+//! **musl + `dlopen` requires `local_dynamic_tls`:** On musl libc, the default TLS
+//! model (`initial-exec`) prevents `dlopen` of shared libraries that use mimalloc.
+//! If you need `dlopen` compatibility with musl, enable the `local_dynamic_tls`
+//! feature. glibc is unaffected because it reserves heuristic slack space for
+//! `initial-exec` TLS.
 
 extern crate libmimalloc_sys as ffi;
 
