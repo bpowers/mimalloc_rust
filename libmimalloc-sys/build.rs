@@ -40,6 +40,10 @@ fn main() {
         // only ever build a static lib.
         if target_family != "windows" {
             build.define("MI_MALLOC_OVERRIDE", None);
+            build.flag("-fno-builtin-malloc");
+            build.flag("-fno-builtin-calloc");
+            build.flag("-fno-builtin-realloc");
+            build.flag("-fno-builtin-free");
         }
         if target_vendor == "apple" {
             build.define("MI_OSX_ZONE", Some("1"));
