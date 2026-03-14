@@ -5,10 +5,15 @@ use core::ffi::c_void;
 
 extern crate libc;
 
-#[cfg(feature = "extended")]
-mod extended;
-#[cfg(feature = "extended")]
-pub use extended::*;
+#[cfg(all(feature = "extended", feature = "v3"))]
+mod bindings_v3;
+#[cfg(all(feature = "extended", feature = "v3"))]
+pub use bindings_v3::*;
+
+#[cfg(all(feature = "extended", not(feature = "v3")))]
+mod bindings_v2;
+#[cfg(all(feature = "extended", not(feature = "v3")))]
+pub use bindings_v2::*;
 
 unsafe extern "C" {
     /// Allocate zero-initialized `size` bytes.
