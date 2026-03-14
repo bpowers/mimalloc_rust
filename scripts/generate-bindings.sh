@@ -28,15 +28,21 @@ COMMON_ARGS=(
     --blocklist-function "^mi_(malloc|zalloc|realloc|malloc_aligned|zalloc_aligned|realloc_aligned|free)$"
 )
 
+TMPFILE=$(mktemp)
+chmod 644 "$TMPFILE"
+trap "rm -f $TMPFILE" EXIT
+
 echo "Generating v2 bindings..."
 bindgen "$SYS_DIR/c_src/mimalloc/v2/include/mimalloc.h" \
     "${COMMON_ARGS[@]}" \
-    -o "$SYS_DIR/src/bindings_v2.rs"
+    -o "$TMPFILE"
+mv "$TMPFILE" "$SYS_DIR/src/bindings_v2.rs"
 
 echo "Generating v3 bindings..."
 bindgen "$SYS_DIR/c_src/mimalloc/v3/include/mimalloc.h" \
     "${COMMON_ARGS[@]}" \
-    -o "$SYS_DIR/src/bindings_v3.rs"
+    -o "$TMPFILE"
+mv "$TMPFILE" "$SYS_DIR/src/bindings_v3.rs"
 
 echo "Done. Generated:"
 echo "  $SYS_DIR/src/bindings_v2.rs"
