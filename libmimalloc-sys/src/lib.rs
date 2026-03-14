@@ -142,4 +142,33 @@ mod tests {
         let ptr = unsafe { mi_malloc(42) };
         unsafe { libc::free(ptr) };
     }
+
+    #[cfg(feature = "extended")]
+    #[test]
+    fn it_calculates_usable_size() {
+        let ptr = unsafe { mi_malloc(32) } as *mut u8;
+        let usable_size = unsafe { mi_usable_size(ptr as *mut c_void) };
+        assert!(
+            usable_size >= 32,
+            "usable_size should at least equal to the allocated size"
+        );
+    }
+
+    #[cfg(feature = "extended")]
+    #[test]
+    fn runtime_stable_option() {
+        unsafe {
+            assert_eq!(mi_option_get(mi_option_e_mi_option_show_errors), 0);
+            mi_option_set(mi_option_e_mi_option_show_errors, 1);
+            assert_eq!(mi_option_get(mi_option_e_mi_option_show_errors), 1);
+
+            assert_eq!(mi_option_get(mi_option_e_mi_option_show_stats), 0);
+            mi_option_set(mi_option_e_mi_option_show_stats, 1);
+            assert_eq!(mi_option_get(mi_option_e_mi_option_show_stats), 1);
+
+            assert_eq!(mi_option_get(mi_option_e_mi_option_verbose), 0);
+            mi_option_set(mi_option_e_mi_option_verbose, 1);
+            assert_eq!(mi_option_get(mi_option_e_mi_option_verbose), 1);
+        }
+    }
 }
