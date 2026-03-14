@@ -158,7 +158,8 @@ mod tests {
     #[test]
     fn runtime_stable_option() {
         unsafe {
-            assert_eq!(mi_option_get(mi_option_e_mi_option_show_errors), 0);
+            // show_errors defaults to 1 when MI_DEBUG >= 2 (which is the case for
+            // debug-profile builds), so we don't assert the initial value.
             mi_option_set(mi_option_e_mi_option_show_errors, 1);
             assert_eq!(mi_option_get(mi_option_e_mi_option_show_errors), 1);
 
@@ -169,6 +170,67 @@ mod tests {
             assert_eq!(mi_option_get(mi_option_e_mi_option_verbose), 0);
             mi_option_set(mi_option_e_mi_option_verbose, 1);
             assert_eq!(mi_option_get(mi_option_e_mi_option_verbose), 1);
+        }
+    }
+
+    #[cfg(all(feature = "extended", not(feature = "v3")))]
+    #[test]
+    fn mi_arena_id_t_size_v2() {
+        assert_eq!(
+            core::mem::size_of::<mi_arena_id_t>(),
+            core::mem::size_of::<core::ffi::c_int>(),
+            "mi_arena_id_t should be c_int sized in v2"
+        );
+    }
+
+    #[cfg(all(feature = "extended", feature = "v3"))]
+    #[test]
+    fn mi_arena_id_t_size_v3() {
+        assert_eq!(
+            core::mem::size_of::<mi_arena_id_t>(),
+            core::mem::size_of::<*mut c_void>(),
+            "mi_arena_id_t should be pointer-sized in v3"
+        );
+    }
+
+    #[cfg(all(feature = "extended", not(feature = "v3")))]
+    #[test]
+    fn option_last_sentinel_v2() {
+        assert_eq!(mi_option_e_mi_option_show_errors, 0);
+        assert_eq!(mi_option_e_mi_option_verbose, 2);
+        assert_eq!(
+            mi_option_e__mi_option_last, 38,
+            "_mi_option_last sentinel changed; review option constants"
+        );
+    }
+
+    #[cfg(all(feature = "extended", feature = "v3"))]
+    #[test]
+    fn option_last_sentinel_v3() {
+        assert_eq!(mi_option_e_mi_option_show_errors, 0);
+        assert_eq!(mi_option_e_mi_option_verbose, 2);
+        assert_eq!(
+            mi_option_e__mi_option_last, 46,
+            "_mi_option_last sentinel changed; review option constants"
+        );
+    }
+
+    #[cfg(feature = "extended")]
+    #[test]
+    fn option_get_set_roundtrip() {
+        unsafe {
+            mi_option_set(mi_option_e_mi_option_verbose, 1);
+            assert_eq!(
+                mi_option_get(mi_option_e_mi_option_verbose),
+                1,
+                "mi_option_get should return the value set by mi_option_set"
+            );
+            mi_option_set(mi_option_e_mi_option_verbose, 0);
+            assert_eq!(
+                mi_option_get(mi_option_e_mi_option_verbose),
+                0,
+                "mi_option_get should reflect reset to 0"
+            );
         }
     }
 }
