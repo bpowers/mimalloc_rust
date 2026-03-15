@@ -1,0 +1,20 @@
+error[E0432]: unresolved imports `libmimalloc_sys::MI_SMALL_WSIZE_MAX`, `libmimalloc_sys::mi_option_e`, `libmimalloc_sys::mi_option_e__mi_option_last`, `libmimalloc_sys::mi_option_e_mi_option_show_errors`
+ --> tests/ui/raw_bindgen_names_hidden.rs:2:5
+  |
+2 |     MI_SMALL_WSIZE_MAX, mi_option_e, mi_option_e__mi_option_last, mi_option_e_mi_option_show_errors,
+  |     ^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `mi_option_e_mi_option_show_errors` in the root
+  |     |                   |            |
+  |     |                   |            no `mi_option_e__mi_option_last` in the root
+  |     |                   no `mi_option_e` in the root
+  |     no `MI_SMALL_WSIZE_MAX` in the root
+  |
+help: a similar name exists in the module
+  |
+2 -     MI_SMALL_WSIZE_MAX, mi_option_e, mi_option_e__mi_option_last, mi_option_e_mi_option_show_errors,
+2 +     MI_SMALL_SIZE_MAX, mi_option_e, mi_option_e__mi_option_last, mi_option_e_mi_option_show_errors,
+  |
+help: a similar name exists in the module
+  |
+2 -     MI_SMALL_WSIZE_MAX, mi_option_e, mi_option_e__mi_option_last, mi_option_e_mi_option_show_errors,
+2 +     MI_SMALL_WSIZE_MAX, mi_option_t, mi_option_e__mi_option_last, mi_option_e_mi_option_show_errors,
+  |

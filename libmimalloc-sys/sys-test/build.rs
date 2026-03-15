@@ -20,7 +20,7 @@ fn main() {
     };
 
     fn not_mi(name: &str) -> bool {
-        !name.starts_with("mi_") && !name.starts_with("MI_")
+        !name.starts_with("mi_") && !name.starts_with("MI_") && !name.starts_with("_mi_")
     }
 
     let mut cfg = ctest2::TestGenerator::new();
@@ -109,17 +109,31 @@ fn main() {
         } else {
             "bindings_v2.rs"
         };
+        let exports_file = if version == "v3" {
+            "extended_exports_v3.rs"
+        } else {
+            "extended_exports_v2.rs"
+        };
+        let bindings_mod = bindings_file
+            .strip_suffix(".rs")
+            .expect("bindings file should end with .rs");
         let bindings =
             fs::read_to_string(format!("../src/{bindings_file}")).expect("read bindings file");
+        let exports =
+            fs::read_to_string(format!("../src/{exports_file}")).expect("read exports file");
 
-        // Remove mod/pub use lines for bindings from lib.rs (we inline the content instead)
+        // Remove mod/pub use lines for generated modules from lib.rs (we inline the content instead)
         source = source
             .lines()
             .filter(|line| {
                 !line.contains("mod bindings_v2")
                     && !line.contains("mod bindings_v3")
+                    && !line.contains("mod extended_exports_v2")
+                    && !line.contains("mod extended_exports_v3")
                     && !line.contains("pub use bindings_v2")
                     && !line.contains("pub use bindings_v3")
+                    && !line.contains("pub use extended_exports_v2")
+                    && !line.contains("pub use extended_exports_v3")
             })
             .collect::<Vec<_>>()
             .join("\n");
@@ -128,11 +142,30 @@ fn main() {
         let bindings_cleaned: String = bindings
             .lines()
             .filter(|line| !line.starts_with("#!["))
+            .map(|line| {
+                if line.starts_with("pub const mi_option_e_")
+                    || line.starts_with("pub type mi_option_e =")
+                    || line.starts_with("pub const MI_SMALL_WSIZE_MAX:")
+                {
+                    line.replacen("pub ", "", 1)
+                } else {
+                    line.to_string()
+                }
+            })
             .collect::<Vec<_>>()
             .join("\n");
+        let exports_cleaned: String = exports
+            .lines()
+            .filter(|line| !line.starts_with("#!["))
+            .collect::<Vec<_>>()
+            .join("\n")
+            .replace(&format!("pub use super::{bindings_mod}::{{"), "pub use self::{")
+            .replace(&format!("super::{bindings_mod}::"), "");
 
         source.push('\n');
         source.push_str(&bindings_cleaned);
+        source.push('\n');
+        source.push_str(&exports_cleaned);
     }
 
     // ctest2's garando_syntax parser doesn't understand unsafe extern blocks

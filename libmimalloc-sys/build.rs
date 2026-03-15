@@ -1,8 +1,49 @@
 use std::env;
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+fn probe_name(lib: &str) -> String {
+    lib.chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() {
+                ch
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
+fn can_link_lib(build: &cc::Build, out_dir: &Path, lib: &str) -> bool {
+    let probe_name = probe_name(lib);
+    let source = out_dir.join(format!("link-probe-{probe_name}.c"));
+    let output = out_dir.join(format!("link-probe-{probe_name}"));
+
+    fs::write(&source, "int main(void) { return 0; }\n").expect("write link probe source");
+
+    let mut command = build.get_compiler().to_command();
+    command.arg(&source);
+    command.arg("-o");
+    command.arg(&output);
+    command.arg(format!("-l{lib}"));
+
+    match command.output() {
+        Ok(output) => output.status.success(),
+        Err(_) => false,
+    }
+}
+
+fn emit_link_lib_if_found(build: &cc::Build, out_dir: &Path, lib: &str) {
+    if can_link_lib(build, out_dir, lib) {
+        println!("cargo:rustc-link-lib={lib}");
+    }
+}
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=DEP_ATOMIC");
+
     let mut build = cc::Build::new();
+    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
 
     let version = if env::var("CARGO_FEATURE_V3").is_ok() {
         "v3"
@@ -96,16 +137,11 @@ fn main() {
     build.compile("mimalloc");
 
     if target_family == "unix" {
-        println!("cargo:rustc-link-lib=pthread");
+        emit_link_lib_if_found(&build, &out_dir, "pthread");
+        emit_link_lib_if_found(&build, &out_dir, "rt");
 
-        if target_os == "linux" || target_os == "android" {
-            println!("cargo:rustc-link-lib=rt");
-        }
-
-        if target_os == "linux" || target_os == "android" {
-            let atomic_name = env::var("DEP_ATOMIC").unwrap_or("atomic".to_owned());
-            println!("cargo:rustc-link-lib={}", atomic_name);
-        }
+        let atomic_name = env::var("DEP_ATOMIC").unwrap_or_else(|_| "atomic".to_owned());
+        emit_link_lib_if_found(&build, &out_dir, &atomic_name);
     }
 
     if target_os == "windows" {

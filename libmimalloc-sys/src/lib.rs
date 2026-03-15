@@ -3,8 +3,8 @@
 //!
 //! By default only the 7 core allocation functions are exposed (`mi_malloc`,
 //! `mi_zalloc`, `mi_realloc`, `mi_free`, and their aligned variants). Enable
-//! the `extended` feature for the full API surface generated from upstream
-//! headers.
+//! the `extended` feature for the full mimalloc API surface generated from
+//! upstream headers.
 //!
 //! # Platform notes
 //!
@@ -33,12 +33,16 @@ extern crate libc;
 #[cfg(all(feature = "extended", feature = "v3"))]
 mod bindings_v3;
 #[cfg(all(feature = "extended", feature = "v3"))]
-pub use bindings_v3::*;
+mod extended_exports_v3;
+#[cfg(all(feature = "extended", feature = "v3"))]
+pub use extended_exports_v3::*;
 
 #[cfg(all(feature = "extended", not(feature = "v3")))]
 mod bindings_v2;
 #[cfg(all(feature = "extended", not(feature = "v3")))]
-pub use bindings_v2::*;
+mod extended_exports_v2;
+#[cfg(all(feature = "extended", not(feature = "v3")))]
+pub use extended_exports_v2::*;
 
 unsafe extern "C" {
     /// Allocate zero-initialized `size` bytes.
@@ -185,16 +189,16 @@ mod tests {
         unsafe {
             // show_errors defaults to 1 when MI_DEBUG >= 2 (which is the case for
             // debug-profile builds), so we don't assert the initial value.
-            mi_option_set(mi_option_e_mi_option_show_errors, 1);
-            assert_eq!(mi_option_get(mi_option_e_mi_option_show_errors), 1);
+            mi_option_set(mi_option_show_errors, 1);
+            assert_eq!(mi_option_get(mi_option_show_errors), 1);
 
-            assert_eq!(mi_option_get(mi_option_e_mi_option_show_stats), 0);
-            mi_option_set(mi_option_e_mi_option_show_stats, 1);
-            assert_eq!(mi_option_get(mi_option_e_mi_option_show_stats), 1);
+            assert_eq!(mi_option_get(mi_option_show_stats), 0);
+            mi_option_set(mi_option_show_stats, 1);
+            assert_eq!(mi_option_get(mi_option_show_stats), 1);
 
-            assert_eq!(mi_option_get(mi_option_e_mi_option_verbose), 0);
-            mi_option_set(mi_option_e_mi_option_verbose, 1);
-            assert_eq!(mi_option_get(mi_option_e_mi_option_verbose), 1);
+            assert_eq!(mi_option_get(mi_option_verbose), 0);
+            mi_option_set(mi_option_verbose, 1);
+            assert_eq!(mi_option_get(mi_option_verbose), 1);
         }
     }
 
@@ -221,10 +225,10 @@ mod tests {
     #[cfg(all(feature = "extended", not(feature = "v3")))]
     #[test]
     fn option_last_sentinel_v2() {
-        assert_eq!(mi_option_e_mi_option_show_errors, 0);
-        assert_eq!(mi_option_e_mi_option_verbose, 2);
+        assert_eq!(mi_option_show_errors, 0);
+        assert_eq!(mi_option_verbose, 2);
         assert_eq!(
-            mi_option_e__mi_option_last, 38,
+            _mi_option_last, 38,
             "_mi_option_last sentinel changed; review option constants"
         );
     }
@@ -232,10 +236,10 @@ mod tests {
     #[cfg(all(feature = "extended", feature = "v3"))]
     #[test]
     fn option_last_sentinel_v3() {
-        assert_eq!(mi_option_e_mi_option_show_errors, 0);
-        assert_eq!(mi_option_e_mi_option_verbose, 2);
+        assert_eq!(mi_option_show_errors, 0);
+        assert_eq!(mi_option_verbose, 2);
         assert_eq!(
-            mi_option_e__mi_option_last, 46,
+            _mi_option_last, 46,
             "_mi_option_last sentinel changed; review option constants"
         );
     }
@@ -244,15 +248,15 @@ mod tests {
     #[test]
     fn option_get_set_roundtrip() {
         unsafe {
-            mi_option_set(mi_option_e_mi_option_verbose, 1);
+            mi_option_set(mi_option_verbose, 1);
             assert_eq!(
-                mi_option_get(mi_option_e_mi_option_verbose),
+                mi_option_get(mi_option_verbose),
                 1,
                 "mi_option_get should return the value set by mi_option_set"
             );
-            mi_option_set(mi_option_e_mi_option_verbose, 0);
+            mi_option_set(mi_option_verbose, 0);
             assert_eq!(
-                mi_option_get(mi_option_e_mi_option_verbose),
+                mi_option_get(mi_option_verbose),
                 0,
                 "mi_option_get should reflect reset to 0"
             );
